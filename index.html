@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI ULTIMATE CAMERA - PIXEL 10 & VIVO X200</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;800&display=swap');
+        
+        body { background: #000; color: #fff; font-family: 'Inter', sans-serif; overflow: hidden; height: 100vh; margin: 0; }
+        .preview-box { position: relative; width: 100%; height: 100%; overflow: hidden; }
+        video { width: 100%; height: 100%; object-fit: cover; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* --- AI BRAND ALGORITHMS --- */
+        /* Google Pixel 10 Pro: Deep HDR, Cool Tone, High Shadow Detail */
+        .mode-pixel { filter: contrast(1.4) saturate(1.25) brightness(var(--iso)) hue-rotate(-5deg) sharpen(1px); }
+        /* Vivo X200 Ultra: Zeiss Vivid, Warm, Ultra Sharp */
+        .mode-vivo { filter: saturate(1.65) contrast(1.2) brightness(calc(var(--iso) + 0.1)) sharpen(1.5px); }
+        /* iPhone 17 Pro: Balanced, Natural, Warm */
+        .mode-iphone { filter: contrast(1.1) saturate(1.15) sepia(0.08) brightness(var(--iso)); }
+
+        /* UI Elements */
+        .glass-ui { background: rgba(0,0,0,0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); }
+        .shutter-outer { width: 80px; height: 80px; border: 4px solid #fff; border-radius: 50%; padding: 4px; transition: 0.3s; }
+        .shutter-inner { width: 100%; height: 100%; background: #fff; border-radius: 50%; transition: 0.3s; }
+        .recording .shutter-inner { background: #ff4757; border-radius: 15% !important; transform: scale(0.6); }
+        
+        /* Slider Vertical */
+        input[type=range].vertical { appearance: slider-vertical; width: 8px; height: 120px; background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+        /* Scanner Line AI */
+        .ai-scanner { position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: rgba(56, 189, 248, 0.5); box-shadow: 0 0 15px #38bdf8; animation: scan 3s infinite linear; display: none; }
+        @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+    </style>
+</head>
+<body onload="startEngine()">
+
+    <div class="preview-box">
+        <video id="view" autoplay playsinline muted></video>
+        <div id="scanner" class="ai-scanner"></div>
+
+        <div class="absolute top-10 left-0 right-0 px-6 flex justify-between items-start z-50">
+            <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                    <span id="ai-label" class="text-[10px] font-black tracking-[0.2em] text-sky-400">PIXEL 10 PRO AI ACTIVE</span>
+                </div>
+                <span class="text-[20px] font-extrabold tracking-tighter" id="brand-title">GOOGLE PIXEL</span>
+            </div>
+            <button onclick="flip()" class="glass-ui p-4 rounded-full active:rotate-180 transition-all">🔄</button>
+        </div>
+
+        <div class="absolute right-5 top-1/2 -translate-y-1/2 flex flex-col items-center gap-10 glass-ui p-4 rounded-full z-50">
+            <div class="flex flex-col items-center gap-2">
+                <span class="text-[8px] font-black">ISO</span>
+                <input type="range" id="iso" min="0.5" max="2.0" step="0.01" value="1.0" oninput="apply()" class="vertical">
+            </div>
+            <div class="flex flex-col items-center gap-2">
+                <span class="text-[8px] font-black">ZOOM</span>
+                <input type="range" id="zoom" min="1" max="8" step="0.1" value="1" oninput="apply()" class="vertical">
+            </div>
+        </div>
+
+        <div class="absolute bottom-0 left-0 right-0 p-8 bg-gradient-to-t from-black via-black/80 to-transparent">
+            
+            <div class="flex justify-center gap-6 mb-10 overflow-x-auto no-scrollbar py-2">
+                <button onclick="setMode('pixel')" id="m-pixel" class="text-[10px] font-bold opacity-100 text-sky-400 border-b-2 border-sky-400 pb-1">PIXEL 10 PRO</button>
+                <button onclick="setMode('vivo')" id="m-vivo" class="text-[10px] font-bold opacity-40">VIVO X200 ULTRA</button>
+                <button onclick="setMode('iphone')" id="m-iphone" class="text-[10px] font-bold opacity-40">IPHONE 17 PRO</button>
+            </div>
+
+            <div class="flex justify-between items-center max-w-sm mx-auto">
+                <div class="w-14 h-14 rounded-2xl border-2 border-white/20 overflow-hidden glass-ui flex items-center justify-center">
+                    <img id="gal-img" class="w-full h-full object-cover hidden">
+                    <span id="gal-icon" class="text-xl">🖼️</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-3">
+                    <div id="rec-time" class="text-[11px] font-mono font-bold text-red-500 opacity-0">00:00:00</div>
+                    <button onclick="mainAction()" id="shutter-box" class="shutter-outer active:scale-90">
+                        <div class="shutter-inner"></div>
+                    </button>
+                </div>
+
+                <div class="flex flex-col items-center gap-1">
+                    <select id="type" class="bg-transparent text-[10px] font-black border-none outline-none text-white">
+                        <option value="photo" class="bg-zinc-900">PHOTO</option>
+                        <option value="video" class="bg-zinc-900">VIDEO</option>
+                    </select>
+                    <div class="w-1 h-1 rounded-full bg-sky-400"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="output" class="hidden"></canvas>
+
+    <script>
+        let stream, rec, chunks = [], time = 0, timer;
+        let isFront = false, isRec = false, mode = 'pixel';
+
+        async function startEngine() {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            const constraints = { 
+                video: { facingMode: isFront ? "user" : "environment", width: {ideal: 4096}, height: {ideal: 2160} },
+                audio: true 
+            };
+            try {
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                document.getElementById('view').srcObject = stream;
+            } catch (e) { alert("Sistem membutuhkan izin kamera!"); }
+        }
+
+        function apply() {
+            const iso = document.getElementById('iso').value;
+            const zoom = document.getElementById('zoom').value;
+            document.body.style.setProperty('--iso', iso);
+            document.getElementById('view').style.transform = `scale(${zoom})`;
+        }
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('view').className = 'mode-' + m;
+            document.querySelectorAll('.bottom-0 button').forEach(b => b.classList.remove('text-sky-400', 'border-sky-400', 'opacity-100'));
+            document.querySelectorAll('.bottom-0 button').forEach(b => b.classList.add('opacity-40'));
+            document.getElementById('m-' + m).classList.replace('opacity-40', 'opacity-100');
+            document.getElementById('m-' + m).classList.add('text-sky-400', 'border-sky-400');
+            
+            const titles = { 'pixel': 'GOOGLE PIXEL', 'vivo': 'VIVO ZEISS', 'iphone': 'IPHONE PRO' };
+            document.getElementById('brand-title').innerText = titles[m];
+            document.getElementById('ai-label').innerText = `${m.toUpperCase()} 10 PRO AI ACTIVE`;
+        }
+
+        function mainAction() {
+            const type = document.getElementById('type').value;
+            if (type === 'photo') capture(); else isRec ? stop() : start();
+        }
+
+        function capture() {
+            // Animasi AI Scan
+            document.getElementById('scanner').style.display = 'block';
+            setTimeout(() => document.getElementById('scanner').style.display = 'none', 800);
+
+            const v = document.getElementById('view');
+            const cvs = document.getElementById('output');
+            cvs.width = v.videoWidth; cvs.height = v.videoHeight;
+            const ctx = cvs.getContext('2d');
+            
+            // Apply AI Processing to Canvas
+            ctx.filter = getComputedStyle(v).filter + " sharpen(1.2px)";
+            ctx.drawImage(v, 0, 0);
+            
+            const url = cvs.toDataURL('image/jpeg', 1.0);
+            save(url, 'AI_IMG');
+        }
+
+        function start() {
+            chunks = [];
+            rec = new MediaRecorder(stream);
+            rec.ondataavailable = e => chunks.push(e.data);
+            rec.onstop = () => save(URL.createObjectURL(new Blob(chunks)), 'AI_VID');
+            rec.start();
+            isRec = true;
+            document.getElementById('shutter-box').classList.add('recording');
+            document.getElementById('rec-time').style.opacity = "1";
+            timer = setInterval(() => {
+                time++;
+                let m = Math.floor(time/60).toString().padStart(2,'0');
+                let s = (time%60).toString().padStart(2,'0');
+                document.getElementById('rec-time').innerText = `00:${m}:${s}`;
+            }, 1000);
+        }
+
+        function stop() {
+            rec.stop();
+            isRec = false;
+            clearInterval(timer);
+            time = 0;
+            document.getElementById('shutter-box').classList.remove('recording');
+            document.getElementById('rec-time').style.opacity = "0";
+        }
+
+        function save(url, prefix) {
+            const img = document.getElementById('gal-img');
+            img.src = url; img.classList.remove('hidden');
+            document.getElementById('gal-icon').classList.add('hidden');
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${prefix}_${Date.now()}`;
+            a.click();
+        }
+
+        function flip() { isFront = !isFront; startEngine(); }
+        
+        document.body.style.setProperty('--iso', '1.0');
+    </script>
+</body>
+</html>
